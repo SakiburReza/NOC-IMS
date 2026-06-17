@@ -1,0 +1,32 @@
+# deploy/noc-ims.service
+# Copy to: /etc/systemd/system/noc-ims.service
+# Then:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable noc-ims
+#   sudo systemctl start noc-ims
+
+[Unit]
+Description=NOC Inventory Management System — BSCPLC
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/NOC-IMS/backend
+
+# Load environment variables from .env file
+EnvironmentFile=/opt/NOC-IMS/backend/.env
+
+ExecStart=/opt/NOC-IMS/backend/venv/bin/gunicorn \
+    --workers 2 \
+    --bind 127.0.0.1:5000 \
+    --timeout 60 \
+    --access-logfile /var/log/noc-ims/access.log \
+    --error-logfile  /var/log/noc-ims/error.log \
+    "app:create_app()"
+
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
