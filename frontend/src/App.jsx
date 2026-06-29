@@ -23,10 +23,7 @@ const C = {
 
 // ── Seed data ────────────────────────────────────────────────────────────────
 const SEED_USERS = [
-  { id: 1, name: "Admin User", phone: "01700000000", password: "admin123", role: "admin", active: true },
-  { id: 2, name: "Rahim NOC", phone: "01800000001", password: "pass123", role: "user", active: true },
-  { id: 3, name: "Karim NOC", phone: "01900000002", password: "pass456", role: "user", active: true },
-  { id: 4, name: "Sadia Ops", phone: "01711000003", password: "pass789", role: "user", active: false },
+  { id: 1, name: "Sakibur Reza", phone: "01727543124", password: "ims123", role: "admin", active: true },
 ];
 
 const SEED_ITEMS = [
@@ -68,14 +65,7 @@ const SEED_ITEMS = [
   { id: 29, name: "Glow Stick",           category: "Misc",             total: 10,  available:  8, damaged: 0, description: "Emergency glow sticks for NOC use" },
 ];
 
-const SEED_LOGS = [
-  { id: 1, itemId:  6, itemName: "Ball Pen (Iteen)",      userId: 2, userName: "Rahim NOC",  action: "use",    qty: 10, status: "in-use",   comment: "Distributed to shift team",         ts: "2026-06-10 09:00" },
-  { id: 2, itemId:  1, itemName: "Paper A4 80gm",         userId: 3, userName: "Karim NOC",  action: "use",    qty:  5, status: "in-use",   comment: "Printing weekly shift reports",      ts: "2026-06-10 10:15" },
-  { id: 3, itemId: 22, itemName: "Tissue Box",            userId: 2, userName: "Rahim NOC",  action: "use",    qty:  2, status: "in-use",   comment: "NOC desk replenishment",             ts: "2026-06-10 11:30" },
-  { id: 4, itemId: 13, itemName: "Stapler Machine",       userId: 3, userName: "Karim NOC",  action: "damaged",qty:  1, status: "damaged",  comment: "Spring broken, sent for replacement",ts: "2026-06-11 08:45" },
-  { id: 5, itemId: 20, itemName: "Pencil Battery (AA)",   userId: 2, userName: "Rahim NOC",  action: "use",    qty:  4, status: "in-use",   comment: "Replaced batteries in UPS remotes",  ts: "2026-06-11 14:00" },
-  { id: 6, itemId:  9, itemName: "Board Marker (B&B)",   userId: 3, userName: "Karim NOC",  action: "return", qty:  3, status: "available",comment: "Returned after shift briefing",       ts: "2026-06-12 09:20" },
-];
+const SEED_LOGS = [];
 
 // ── Tiny helpers ─────────────────────────────────────────────────────────────
 const now = () => new Date().toISOString().slice(0, 16).replace("T", " ");
@@ -166,7 +156,7 @@ function LoginScreen({ onLogin }) {
         </div>
 
         <div style={{ textAlign: "center", marginTop: 18, color: C.textMuted, fontSize: 11, fontFamily: "monospace" }}>
-          Demo: 01700000000 / admin123 &nbsp;|&nbsp; 01800000001 / pass123
+          BSCPLC NOC · Inventory Management System
         </div>
       </div>
     </div>
@@ -196,7 +186,6 @@ export default function App() {
     { id: "logs", label: "Usage Log", icon: "≡" },
     ...(isAdmin ? [
       { id: "users", label: "Users", icon: "◎" },
-      { id: "reports", label: "Reports", icon: "↗" },
     ] : []),
   ];
 
@@ -230,7 +219,6 @@ export default function App() {
         {page === "inventory" && <Inventory items={items} setItems={setItems} logs={logs} setLogs={setLogs} user={user} isAdmin={isAdmin} showToast={showToast} />}
         {page === "logs" && <Logs logs={logs} />}
         {page === "users" && isAdmin && <Users users={users} setUsers={setUsers} showToast={showToast} />}
-        {page === "reports" && isAdmin && <Reports items={items} logs={logs} users={users} />}
       </main>
 
       {toast && <Toast msg={toast.msg} type={toast.type} />}
@@ -240,32 +228,38 @@ export default function App() {
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 function Dashboard({ items, logs, user }) {
-  const totalItems = items.reduce((s, i) => s + i.total, 0);
-  const totalAvail = items.reduce((s, i) => s + i.available, 0);
-  const totalInUse = items.reduce((s, i) => s + (i.total - i.available - i.damaged), 0);
+  const totalAvail   = items.reduce((s, i) => s + i.available, 0);
+  const totalInUse   = items.reduce((s, i) => s + (i.total - i.available - i.damaged), 0);
   const totalDamaged = items.reduce((s, i) => s + i.damaged, 0);
-  const recent = [...logs].reverse().slice(0, 6);
+  const recent       = [...logs].reverse().slice(0, 5);
+
+  // Low inventory = available ≤ 20% of total, or available ≤ 2 (absolute safety net)
+  const lowStock = items
+    .filter(i => i.available <= Math.max(2, Math.round(i.total * 0.2)))
+    .sort((a, b) => (a.available / a.total) - (b.available / b.total));
 
   const statCards = [
-    { label: "Total Items", value: totalItems, sub: `${items.length} SKUs`, color: C.cyan },
-    { label: "Available", value: totalAvail, sub: "Ready to use", color: C.green },
-    { label: "In Use", value: totalInUse, sub: "Checked out", color: C.amber },
-    { label: "Damaged", value: totalDamaged, sub: "Needs repair", color: C.red },
+    { label: "Available Units", value: totalAvail,   sub: "Ready to use",   color: C.green },
+    { label: "In Use",          value: totalInUse,   sub: "Checked out",    color: C.amber },
+    { label: "Damaged",         value: totalDamaged, sub: "Needs attention", color: C.red  },
+    { label: "Low Stock Items", value: lowStock.length, sub: "Need restocking", color: lowStock.length > 0 ? C.red : C.green },
   ];
 
   return (
     <div>
-      {/* Header with signal pulse — the signature element */}
+      {/* Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 28 }}>
         <PulseDot />
         <div>
           <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: -0.5 }}>Operations Dashboard</h1>
-          <div style={{ color: C.textSecond, fontSize: 13, marginTop: 2 }}>Welcome back, {user.name} · {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div>
+          <div style={{ color: C.textSecond, fontSize: 13, marginTop: 2 }}>
+            Welcome back, {user.name} · {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          </div>
         </div>
       </div>
 
       {/* Stat Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, marginBottom: 32 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, marginBottom: 28 }}>
         {statCards.map(s => (
           <div key={s.label} style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: "20px 22px", borderLeft: `3px solid ${s.color}` }}>
             <div style={{ color: C.textSecond, fontSize: 12, fontFamily: "monospace", letterSpacing: 1, textTransform: "uppercase", marginBottom: 8 }}>{s.label}</div>
@@ -275,30 +269,58 @@ function Dashboard({ items, logs, user }) {
         ))}
       </div>
 
+      {/* Low Stock Alert Banner — only shown when items are low */}
+      {lowStock.length > 0 && (
+        <div style={{ background: C.red + "10", border: `1px solid ${C.red}44`, borderRadius: 10, padding: "16px 20px", marginBottom: 28 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+            <span style={{ fontSize: 16 }}>⚠</span>
+            <span style={{ fontWeight: 700, color: C.red, fontSize: 14 }}>Low Stock Alert — {lowStock.length} item{lowStock.length > 1 ? "s" : ""} need restocking</span>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 10 }}>
+            {lowStock.map(item => {
+              const pct = Math.round((item.available / item.total) * 100);
+              return (
+                <div key={item.id} style={{ background: C.panel, borderRadius: 8, padding: "12px 14px", border: `1px solid ${C.border}` }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, flex: 1, marginRight: 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.name}</span>
+                    <span style={{ fontFamily: "monospace", fontSize: 12, color: pct <= 10 ? C.red : C.amber, fontWeight: 700, flexShrink: 0 }}>{item.available}/{item.total}</span>
+                  </div>
+                  <div style={{ height: 4, background: C.border, borderRadius: 2, overflow: "hidden" }}>
+                    <div style={{ width: `${pct}%`, height: "100%", background: pct <= 10 ? C.red : C.amber, transition: "width .3s" }} />
+                  </div>
+                  <div style={{ fontSize: 10, color: C.textMuted, marginTop: 4, fontFamily: "monospace" }}>{item.category} · {pct}% remaining</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
-        {/* Item Status Summary */}
+        {/* Item Status Overview */}
         <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: 22 }}>
           <div style={{ fontWeight: 700, marginBottom: 16, fontSize: 14 }}>Item Status Overview</div>
-          {items.map(item => {
-            const inUse = item.total - item.available - item.damaged;
-            const pct = Math.round((item.available / item.total) * 100);
-            return (
-              <div key={item.id} style={{ marginBottom: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-                  <span style={{ fontSize: 13 }}>{item.name}</span>
-                  <span style={{ fontSize: 12, fontFamily: "monospace", color: C.textSecond }}>{item.available}/{item.total}</span>
-                </div>
-                <div style={{ height: 6, background: C.border, borderRadius: 3, overflow: "hidden" }}>
-                  <div style={{ display: "flex", height: "100%" }}>
-                    <div style={{ width: `${(item.available / item.total) * 100}%`, background: C.green, transition: "width .3s" }} />
-                    <div style={{ width: `${(inUse / item.total) * 100}%`, background: C.amber }} />
-                    <div style={{ width: `${(item.damaged / item.total) * 100}%`, background: C.red }} />
+          <div style={{ maxHeight: 380, overflowY: "auto", paddingRight: 4 }}>
+            {items.map(item => {
+              const inUse = item.total - item.available - item.damaged;
+              return (
+                <div key={item.id} style={{ marginBottom: 13 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                    <span style={{ fontSize: 12, color: C.textPrimary }}>{item.name}</span>
+                    <span style={{ fontSize: 11, fontFamily: "monospace", color: C.textSecond }}>{item.available}/{item.total}</span>
+                  </div>
+                  <div style={{ height: 5, background: C.border, borderRadius: 3, overflow: "hidden" }}>
+                    <div style={{ display: "flex", height: "100%" }}>
+                      <div style={{ width: `${(item.available / item.total) * 100}%`, background: C.green }} />
+                      <div style={{ width: `${(inUse / item.total) * 100}%`, background: C.amber }} />
+                      <div style={{ width: `${(item.damaged / item.total) * 100}%`, background: C.red }} />
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-          <div style={{ display: "flex", gap: 16, marginTop: 10 }}>
+              );
+            })}
+          </div>
+          <div style={{ display: "flex", gap: 16, marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.border}` }}>
             {[["Available", C.green], ["In Use", C.amber], ["Damaged", C.red]].map(([l, c]) => (
               <div key={l} style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, color: C.textSecond }}>
                 <div style={{ width: 8, height: 8, borderRadius: 2, background: c }} />{l}
@@ -310,9 +332,14 @@ function Dashboard({ items, logs, user }) {
         {/* Recent Activity */}
         <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: 22 }}>
           <div style={{ fontWeight: 700, marginBottom: 16, fontSize: 14 }}>Recent Activity</div>
-          {recent.map(log => (
+          {recent.length === 0 ? (
+            <div style={{ color: C.textMuted, fontSize: 13, textAlign: "center", padding: "40px 0" }}>
+              No activity yet.<br />
+              <span style={{ fontSize: 11 }}>Usage logs will appear here.</span>
+            </div>
+          ) : recent.map(log => (
             <div key={log.id} style={{ display: "flex", gap: 12, marginBottom: 14, alignItems: "flex-start" }}>
-              <div style={{ width: 32, height: 32, borderRadius: 8, background: actionColor(log.action) + "22", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, flexShrink: 0 }}>
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: actionColor(log.action) + "22", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, flexShrink: 0, color: actionColor(log.action) }}>
                 {log.action === "use" ? "↑" : log.action === "return" ? "↓" : "⚠"}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -635,82 +662,5 @@ function Users({ users, setUsers, showToast }) {
   );
 }
 
-// ── Reports (Admin) ───────────────────────────────────────────────────────────
-function Reports({ items, logs, users }) {
-  const byUser = users.filter(u => u.role === "user").map(u => ({
-    ...u,
-    count: logs.filter(l => l.userId === u.id).length,
-    uses: logs.filter(l => l.userId === u.id && l.action === "use").length,
-    returns: logs.filter(l => l.userId === u.id && l.action === "return").length,
-    damaged: logs.filter(l => l.userId === u.id && l.action === "damaged").length,
-  })).sort((a, b) => b.count - a.count);
 
-  const byItem = items.map(i => ({
-    ...i,
-    uses: logs.filter(l => l.itemId === i.id && l.action === "use").reduce((s, l) => s + l.qty, 0),
-    inUse: i.total - i.available - i.damaged,
-    utilPct: Math.round(((i.total - i.available) / i.total) * 100),
-  })).sort((a, b) => b.uses - a.uses);
 
-  return (
-    <div>
-      <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, marginBottom: 24 }}>Reports & Analytics</h2>
-
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
-        {/* Usage by User */}
-        <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: 22 }}>
-          <div style={{ fontWeight: 700, marginBottom: 16, fontSize: 14 }}>Activity by User</div>
-          {byUser.map(u => (
-            <div key={u.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${C.border}` }}>
-              <div>
-                <div style={{ fontWeight: 600, fontSize: 13 }}>{u.name}</div>
-                <div style={{ fontSize: 11, color: C.textMuted, fontFamily: "monospace" }}>{u.phone}</div>
-              </div>
-              <div style={{ display: "flex", gap: 10, fontSize: 12, fontFamily: "monospace" }}>
-                <span style={{ color: C.cyan }}>↑{u.uses}</span>
-                <span style={{ color: C.green }}>↓{u.returns}</span>
-                <span style={{ color: C.red }}>⚠{u.damaged}</span>
-              </div>
-            </div>
-          ))}
-          <div style={{ marginTop: 10, fontSize: 11, color: C.textMuted, fontFamily: "monospace" }}>↑ uses &nbsp; ↓ returns &nbsp; ⚠ damaged</div>
-        </div>
-
-        {/* Usage by Item */}
-        <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: 22 }}>
-          <div style={{ fontWeight: 700, marginBottom: 16, fontSize: 14 }}>Item Utilisation</div>
-          {byItem.map(i => (
-            <div key={i.id} style={{ marginBottom: 14 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-                <span style={{ fontSize: 13, fontWeight: 600 }}>{i.name}</span>
-                <span style={{ fontSize: 12, fontFamily: "monospace", color: i.utilPct > 70 ? C.red : i.utilPct > 40 ? C.amber : C.green }}>{i.utilPct}%</span>
-              </div>
-              <div style={{ height: 5, background: C.border, borderRadius: 3, overflow: "hidden" }}>
-                <div style={{ width: `${i.utilPct}%`, height: "100%", background: i.utilPct > 70 ? C.red : i.utilPct > 40 ? C.amber : C.green, transition: "width .3s" }} />
-              </div>
-              <div style={{ fontSize: 11, color: C.textMuted, marginTop: 3, fontFamily: "monospace" }}>Total uses: {i.uses} qty &nbsp;|&nbsp; Currently out: {i.inUse}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Full log table */}
-      <div style={{ marginTop: 24, background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: 22 }}>
-        <div style={{ fontWeight: 700, marginBottom: 16, fontSize: 14 }}>All Transactions — {logs.length} entries</div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
-          {[
-            ["Total Transactions", logs.length, C.cyan],
-            ["Check-outs", logs.filter(l => l.action === "use").length, C.amber],
-            ["Returns", logs.filter(l => l.action === "return").length, C.green],f
-            ["Damage Reports", logs.filter(l => l.action === "damaged").length, C.red],
-          ].map(([l, v, c]) => (
-            <div key={l} style={{ background: C.bg, borderRadius: 8, padding: "14px 16px", textAlign: "center" }}>
-              <div style={{ fontSize: 28, fontWeight: 900, fontFamily: "monospace", color: c }}>{v}</div>
-              <div style={{ fontSize: 11, color: C.textMuted, marginTop: 4 }}>{l}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
