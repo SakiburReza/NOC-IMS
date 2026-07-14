@@ -9,11 +9,10 @@ from extensions import db, jwt
 from config import Config
 
 # ── Blueprints ────────────────────────────────────────────────────────────────
-from routes.auth   import auth_bp
-from routes.items  import items_bp
-from routes.logs   import logs_bp
-from routes.users  import users_bp
-from routes.reports import reports_bp
+from routes.auth  import auth_bp
+from routes.items import items_bp
+from routes.logs  import logs_bp
+from routes.users import users_bp
 
 def create_app(config_class=Config):
     app = Flask(__name__, static_folder="../frontend_build", static_url_path="/")
@@ -25,11 +24,10 @@ def create_app(config_class=Config):
     CORS(app, resources={r"/api/*": {"origins": "*"}})
 
     # Register blueprints
-    app.register_blueprint(auth_bp,    url_prefix="/api/auth")
-    app.register_blueprint(items_bp,   url_prefix="/api/items")
-    app.register_blueprint(logs_bp,    url_prefix="/api/logs")
-    app.register_blueprint(users_bp,   url_prefix="/api/users")
-    app.register_blueprint(reports_bp, url_prefix="/api/reports")
+    app.register_blueprint(auth_bp,  url_prefix="/api/auth")
+    app.register_blueprint(items_bp, url_prefix="/api/items")
+    app.register_blueprint(logs_bp,  url_prefix="/api/logs")
+    app.register_blueprint(users_bp, url_prefix="/api/users")
 
     # Serve React frontend (catch-all for PWA routing)
     @app.route("/", defaults={"path": ""})
@@ -42,7 +40,7 @@ def create_app(config_class=Config):
             return send_from_directory(app.static_folder, path)
         return send_from_directory(app.static_folder, "index.html")
 
-    # Create DB tables on first run
+    # Create DB tables and seed on first run
     with app.app_context():
         db.create_all()
         seed_initial_data()
@@ -57,55 +55,46 @@ def seed_initial_data():
 
     if not User.query.first():
         admin = User(
-            name     = "Admin User",
-            phone    = "01700000000",
-            password = generate_password_hash("admin123"),
+            name     = "Sakibur Reza",
+            phone    = "01727543124",
+            password = generate_password_hash("ims123"),
             role     = "admin",
             active   = True,
         )
         db.session.add(admin)
 
-        demo_user = User(
-            name     = "NOC User Demo",
-            phone    = "01800000001",
-            password = generate_password_hash("pass123"),
-            role     = "user",
-            active   = True,
-        )
-        db.session.add(demo_user)
-
     if not Item.query.first():
         stationery = [
             # (name, category, total, description)
-            ("Paper A4 80gm",         "Paper & Filing", 50,  "A4 80gsm printing paper, per ream"),
-            ("Office File",           "Paper & Filing", 30,  "Standard office document file folder"),
-            ("Register Book",         "Paper & Filing", 15,  "Ruled register/log book for records"),
-            ("Dak File",              "Paper & Filing", 20,  "Dispatch file for correspondence"),
-            ("Tac Paper",             "Paper & Filing", 10,  "Adhesive tac/sticky note paper"),
-            ("Ball Pen (Iteen)",      "Writing",        100, "Iteen brand ballpoint pens"),
-            ("Pilot 0.5 Pen",         "Writing",        40,  "Pilot 0.5mm fine-tip ballpoint pen"),
-            ("Highlighter",           "Writing",        20,  "Fluorescent highlighter marker"),
-            ("Board Marker (B&B)",    "Writing",        24,  "B&B brand whiteboard marker"),
-            ("Permanent Marker",      "Writing",        15,  "Permanent ink marker for labelling"),
-            ("Pencil Sharpener",      "Writing",        8,   "Handheld pencil sharpener"),
-            ("Fluid (White-out)",     "Writing",        12,  "Correction fluid / white-out"),
-            ("Stapler Machine",       "Fastening",      6,   "Standard desktop stapler"),
-            ("Stapler Pin",           "Fastening",      30,  "26/6 stapler pin refill box"),
-            ("Pin Remover",           "Fastening",      6,   "Staple/pin remover tool"),
-            ("Scissor",               "Fastening",      8,   "Office scissors"),
-            ("Packaging Tape",        "Fastening",      20,  "Brown packaging/sealing tape"),
-            ("Scotch Tape",           "Fastening",      20,  "Clear transparent scotch tape"),
-            ("Both Side Gum Tape",    "Fastening",      10,  "Double-sided adhesive gum tape"),
-            ("Pencil Battery (AA)",   "Batteries",      40,  "AA-size alkaline batteries"),
-            ("Remote Battery (AAA)",  "Batteries",      24,  "AAA-size alkaline batteries"),
-            ("Tissue Box",            "Cleaning",       20,  "Facial tissue box"),
-            ("Board Brush",           "Cleaning",       6,   "Whiteboard eraser/brush"),
-            ("Mr. Brasso",            "Cleaning",       8,   "Brasso metal/surface polish"),
-            ("Alcohol Pad",           "Cleaning",       50,  "Isopropyl alcohol cleaning pads"),
-            ("Air Freshener",         "Air & Pest",     10,  "Room air freshener spray/refill"),
-            ("Good Night (Refill)",   "Air & Pest",     12,  "Mosquito repellent liquid refill"),
-            ("Aerosol",               "Air & Pest",     8,   "Aerosol insect/mosquito spray"),
-            ("Glow Stick",            "Misc",           10,  "Emergency glow sticks for NOC use"),
+            ("Paper A4 80gm",        "Paper & Filing", 50,  "A4 80gsm printing paper, per ream"),
+            ("Office File",          "Paper & Filing", 30,  "Standard office document file folder"),
+            ("Register Book",        "Paper & Filing", 15,  "Ruled register/log book for records"),
+            ("Dak File",             "Paper & Filing", 20,  "Dispatch file for correspondence"),
+            ("Tac Paper",            "Paper & Filing", 10,  "Adhesive tac/sticky note paper"),
+            ("Ball Pen (Iteen)",     "Writing",        100, "Iteen brand ballpoint pens"),
+            ("Pilot 0.5 Pen",        "Writing",        40,  "Pilot 0.5mm fine-tip ballpoint pen"),
+            ("Highlighter",          "Writing",        20,  "Fluorescent highlighter marker"),
+            ("Board Marker (B&B)",   "Writing",        24,  "B&B brand whiteboard marker"),
+            ("Permanent Marker",     "Writing",        15,  "Permanent ink marker for labelling"),
+            ("Pencil Sharpener",     "Writing",        8,   "Handheld pencil sharpener"),
+            ("Fluid (White-out)",    "Writing",        12,  "Correction fluid / white-out"),
+            ("Stapler Machine",      "Fastening",      6,   "Standard desktop stapler"),
+            ("Stapler Pin",          "Fastening",      30,  "26/6 stapler pin refill box"),
+            ("Pin Remover",          "Fastening",      6,   "Staple/pin remover tool"),
+            ("Scissor",              "Fastening",      8,   "Office scissors"),
+            ("Packaging Tape",       "Fastening",      20,  "Brown packaging/sealing tape"),
+            ("Scotch Tape",          "Fastening",      20,  "Clear transparent scotch tape"),
+            ("Both Side Gum Tape",   "Fastening",      10,  "Double-sided adhesive gum tape"),
+            ("Pencil Battery (AA)",  "Batteries",      40,  "AA-size alkaline batteries"),
+            ("Remote Battery (AAA)", "Batteries",      24,  "AAA-size alkaline batteries"),
+            ("Tissue Box",           "Cleaning",       20,  "Facial tissue box"),
+            ("Board Brush",          "Cleaning",       6,   "Whiteboard eraser/brush"),
+            ("Mr. Brasso",           "Cleaning",       8,   "Brasso metal/surface polish"),
+            ("Alcohol Pad",          "Cleaning",       50,  "Isopropyl alcohol cleaning pads"),
+            ("Air Freshener",        "Air & Pest",     10,  "Room air freshener spray/refill"),
+            ("Good Night (Refill)",  "Air & Pest",     12,  "Mosquito repellent liquid refill"),
+            ("Aerosol",              "Air & Pest",     8,   "Aerosol insect/mosquito spray"),
+            ("Glow Stick",           "Misc",           10,  "Emergency glow sticks for NOC use"),
         ]
         for name, cat, total, desc in stationery:
             db.session.add(Item(
